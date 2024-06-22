@@ -184,27 +184,6 @@ void SpawnNewCell(){
     }
 }
 
-void PrintGrid(const char *msg){
-    printf("%s", msg);
-    for (int y = 0; y < CELLS_COUNT; y++) {
-        printf("%d: ", y);
-        for (int x = 0; x < CELLS_COUNT; x++) {
-            printf("%d ", Game.grid[y][x]);
-        }
-        printf("\n");
-    }
-}
-
-void PrintTasks(const char *msg){
-    printf("%s", msg);
-    MoveTask *head = Game.tasks_head;
-    MoveTask *current_task = head->next;
-    while (current_task != NULL){
-        printf("task - {%f, %f, %f, %d, %d, %d}\n", current_task->cur_pos, current_task->end_pos, current_task->step, current_task->old_x, current_task->old_y, current_task->running);
-        current_task = current_task->next;
-    }
-}
-
 void InitGame(bool restart){
     srand(time(NULL));
     Game.score = 0;
@@ -216,7 +195,6 @@ void InitGame(bool restart){
     Game.tasks_tail = Game.tasks_head;
     SetupGUI(DEFAULT_SCREEN_HEIGHT, DEFAULT_SCREEN_WIDTH);
     SpawnNewCell();
-    PrintTasks("[tasks] init:\n");
 }
 
 void CreateMoveTask(int start_x, int start_y, int end_x, int end_y, int defered_val, int old_val, Direction dir){
@@ -229,8 +207,6 @@ void CreateMoveTask(int start_x, int start_y, int end_x, int end_y, int defered_
 
     int start_pos = transposed ? start_cell.y : start_cell.x;
     int end_pos = transposed ? end_cell.y : end_cell.x;
-
-    printf("create task (%d): [%d, %d] (%d) -> [%d, %d] (%d) | (%d)\n", transposed, start_y, start_x, start_pos, end_y, end_x, end_pos, defered_val);
 
     new_task->old_x = start_x,
     new_task->old_y = start_y;
@@ -268,14 +244,12 @@ void DoneMoveTask(MoveTask *task){
         next->prev = task->prev;
     }
     Game.grid[task->new_y][task->new_x] = task->deferred_val;
-    printf("def val: %d\n", task->deferred_val);
     free(task);
     Game.tasks_in_process--;
 }
 
 
 void MakeTurn(Direction dir){
-    PrintGrid("[grid] before:\n");
     int new_x, new_y;
     int old_val, new_val;
     int k;
@@ -328,14 +302,14 @@ void MakeTurn(Direction dir){
                 if (!new_val){
                     new_x = k;
                 } else if (new_val == old_val){
-                    new_x = IS_CELL_MERGED(merge_stack, new_x) ? new_x : k;
+                    new_x = IS_CELL_MERGED(merge_stack, k) ? new_x : k;
                     break;
                 } else {
                     break;
                 }
             }
-
             if (new_x != -1) {
+                new_val = row_copy[new_x];
                 is_merging = new_val == old_val;
                 if(is_merging) merge_stack |= (1 << new_x);
 
@@ -352,11 +326,9 @@ void MakeTurn(Direction dir){
             }
         }
     }
-    PrintGrid("[grid] after:\n");
 }
 
 void HandleTasks(){
-    // if (Game.state != ANIMATING) return;
     MoveTask *current_task = Game.tasks_head->next;
     MoveTask *next;
     bool all_tasks_done;
@@ -516,8 +488,8 @@ int main(void){
     SetConfigFlags(FLAG_WINDOW_RESIZABLE);
     InitGame(0);
     Game.grid[0][0] = 4;
-    Game.grid[0][1] = 4;
-    Game.grid[0][2] = 4;
+    Game.grid[0][1] = 2;
+    Game.grid[0][2] = 0;
     Game.grid[0][3] = 2;
     InitWindow(Game.GUI.screen_width, Game.GUI.screen_height, TITLE);
     SetTargetFPS(120);
