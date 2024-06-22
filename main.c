@@ -1,9 +1,11 @@
-#include "raylib.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdint.h>
 #include <time.h>
 
+#include "raylib.h"
+#include "game_colors.h"
 
 #define DEFAULT_SCREEN_WIDTH 450
 #define DEFAULT_SCREEN_HEIGHT 600
@@ -86,8 +88,8 @@ typedef struct MoveTask{
     int new_x;
     int new_y;
 
-    int deferred_val;
-    int old_val;
+    uint16_t deferred_val;
+    uint16_t old_val;
 
     struct MoveTask *prev;
     struct MoveTask *next;
@@ -98,7 +100,7 @@ typedef struct MoveTask{
 struct Game {
     int score;
     int record;
-    int grid[CELLS_COUNT][CELLS_COUNT];
+    uint16_t grid[CELLS_COUNT][CELLS_COUNT];
     MoveTask *tasks_head;
     MoveTask *tasks_tail;
     int tasks_in_process;
@@ -109,12 +111,6 @@ struct Game {
 
 struct Game Game = {0};
 
-const Color GAME_BACKGROUND_COLOR = (Color){238, 228, 218, 255};
-const Color GRID_BACKGROUND_COLOR = (Color){146, 135, 125, 255};
-const Color EMPTY_CELL_COLOR = (Color){158, 148, 138, 255};
-
-const Color CELL_2 = (Color){237, 224, 200, 255};
-
 
 int upper_limit(int value, int limit){
     return value > limit? limit: value;
@@ -122,6 +118,21 @@ int upper_limit(int value, int limit){
 
 int bottom_limit(int value, int limit){
     return value < limit ? limit : value;
+}
+
+int value_log2(uint16_t value){
+    int res = 0;
+    while (value >>= 1) res++;
+    return res;
+}
+
+
+Color GetCellColor(uint16_t cell_value){
+    return cell_value ? CELL_VALUE_TO_CELL_COLOR[value_log2(cell_value) - 1] : EMPTY_CELL_COLOR;
+}
+
+Color GetCellTextColor(uint16_t cell_value){
+    return CELL_VALUE_TO_TEXT_COLOR[value_log2(cell_value) - 1];
 }
 
 void SetupGUI(int screen_height, int screen_width){
@@ -177,7 +188,7 @@ void SpawnNewCell(){
     while (!spawned) {
         x = rand() % 4;
         y = rand() % 4;
-        int cell_val = Game.grid[y][x];
+        uint16_t cell_val = Game.grid[y][x];
         if (cell_val) continue;
         Game.grid[y][x] = (rand() % 10) + 1 > 8 ? 4 : 2;
         spawned = true;
@@ -188,7 +199,7 @@ void InitGame(bool restart){
     srand(time(NULL));
     Game.score = 0;
     Game.record = 0; // todo
-    memset(Game.grid, 0, sizeof(int) * CELLS_COUNT * CELLS_COUNT);
+    memset(Game.grid, 0, sizeof(uint16_t) * CELLS_COUNT * CELLS_COUNT);
     Game.tasks_head = (MoveTask *)malloc(sizeof(MoveTask));
     Game.tasks_head->prev = NULL;
     Game.tasks_head->next = NULL;
@@ -197,7 +208,7 @@ void InitGame(bool restart){
     SpawnNewCell();
 }
 
-void CreateMoveTask(int start_x, int start_y, int end_x, int end_y, int defered_val, int old_val, Direction dir){
+void CreateMoveTask(int start_x, int start_y, int end_x, int end_y, uint16_t defered_val, uint16_t old_val, Direction dir){
     MoveTask *new_task = (MoveTask *)malloc(sizeof(MoveTask));
 
     Rectangle start_cell = Game.GUI.cells_bg[start_y][start_x];
@@ -248,17 +259,14 @@ void DoneMoveTask(MoveTask *task){
     Game.tasks_in_process--;
 }
 
-
 void MakeTurn(Direction dir){
     int new_x, new_y;
-    int old_val, new_val;
-    int k;
+    uint16_t old_val, new_val;
     int merge_stack;
-    int row_copy[CELLS_COUNT];
+    uint16_t row_copy[CELLS_COUNT];
     bool is_merging;
-    int defered_value;
 
-    int matrix_to_work[CELLS_COUNT][CELLS_COUNT] = {0};
+    uint16_t matrix_to_work[CELLS_COUNT][CELLS_COUNT] = {0};
 
     bool transposed = false;
     bool reversed = (dir == RIGHT || dir  == DOWN);
@@ -266,7 +274,7 @@ void MakeTurn(Direction dir){
     switch (dir){
         case LEFT:
         case RIGHT:
-            memcpy(matrix_to_work, Game.grid, sizeof(int) * CELLS_COUNT * CELLS_COUNT);
+            memcpy(matrix_to_work, Game.grid, sizeof(uint16_t) * CELLS_COUNT * CELLS_COUNT);
             break;
         case UP:
         case DOWN:
@@ -282,7 +290,7 @@ void MakeTurn(Direction dir){
         new_x = -1;
         new_y = y;
         merge_stack = 0;
-        memcpy(row_copy, matrix_to_work[y], sizeof(int) * CELLS_COUNT);
+        memcpy(row_copy, matrix_to_work[y], sizeof(uint16_t) * CELLS_COUNT);
 
         for (
         int x = reversed ? CELLS_COUNT - 1 : 0;
@@ -352,10 +360,13 @@ void HandleTasks(){
         current_task = next;
     }
     all_tasks_done = !Game.tasks_in_process;
-    if (all_tasks_done) SpawnNewCell();
+    if (all_tasks_done) {
+        SpawnNewCell();
+        PrintGrid();
+    };
 }
 
-void DrawCellValueText(Rectangle cell_to_draw, int cell_value){
+void DrawCellValueText(Rectangle cell_to_draw, uint16_t cell_value){
     if (!cell_value) return;
     const char *cell_value_text;
     int cell_value_text_height;
@@ -386,14 +397,14 @@ void DrawCellValueText(Rectangle cell_to_draw, int cell_value){
         cell_value_text_x,
         cell_value_text_y,
         cell_value_text_height,
-        BLACK
+        GetCellTextColor(cell_value)
     );
 }
 
 void DrawAnimation(){
     MoveTask *current_task = Game.tasks_head->next;
     Rectangle cell_to_draw;
-    int cell_value;
+    uint16_t cell_value;
     while (current_task != NULL){
         cell_to_draw = Game.GUI.cells_bg[current_task->old_y][current_task->old_x];
         cell_value = current_task->old_val;
@@ -402,7 +413,7 @@ void DrawAnimation(){
         } else {
             cell_to_draw.y = current_task->cur_pos;
         }
-        DrawRectangleRec(cell_to_draw, CELL_2);
+        DrawRectangleRec(cell_to_draw, GetCellColor(cell_value));
         DrawCellValueText(cell_to_draw, cell_value);
         current_task = current_task->next;
     }
@@ -448,14 +459,14 @@ void DrawGUI(){
     Cells
     */
    Rectangle cell_to_draw;
-   int cell_value;
+   uint16_t cell_value;
 
     for (int y = 0; y < CELLS_COUNT; y++) {
         for (int x = 0; x < CELLS_COUNT; x++) {
             cell_to_draw = Game.GUI.cells_bg[y][x];
             cell_value = Game.grid[y][x];
 
-            DrawRectangleRec(cell_to_draw, cell_value ? CELL_2 : EMPTY_CELL_COLOR); // todo: score -> color
+            DrawRectangleRec(cell_to_draw, GetCellColor(cell_value)); // todo: score -> color
             DrawCellValueText(cell_to_draw, cell_value);
         }
     }
@@ -487,12 +498,9 @@ void HandleUserInput(){
 int main(void){
     SetConfigFlags(FLAG_WINDOW_RESIZABLE);
     InitGame(0);
-    Game.grid[0][0] = 4;
-    Game.grid[0][1] = 2;
-    Game.grid[0][2] = 0;
-    Game.grid[0][3] = 2;
     InitWindow(Game.GUI.screen_width, Game.GUI.screen_height, TITLE);
     SetTargetFPS(120);
+
     while (!WindowShouldClose())
     {
         if (IsWindowResized()) SetupGUI(GetScreenHeight(), GetScreenWidth());
@@ -519,6 +527,7 @@ int main(void){
         }
         EndDrawing();
     }
+
     CloseWindow();
     return 0;
 }
