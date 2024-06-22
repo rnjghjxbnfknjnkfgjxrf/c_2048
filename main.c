@@ -360,10 +360,7 @@ void HandleTasks(){
         current_task = next;
     }
     all_tasks_done = !Game.tasks_in_process;
-    if (all_tasks_done) {
-        SpawnNewCell();
-        PrintGrid();
-    };
+    if (all_tasks_done) SpawnNewCell();
 }
 
 void DrawCellValueText(Rectangle cell_to_draw, uint16_t cell_value){
