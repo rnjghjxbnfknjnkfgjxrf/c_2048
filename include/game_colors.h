@@ -41,3 +41,5 @@ const Color CELL_VALUE_TO_TEXT_COLOR[16] = {
 const Color GAME_BACKGROUND_COLOR = (Color){238, 228, 218, 255};
 const Color GRID_BACKGROUND_COLOR = (Color){146, 135, 125, 255};
 const Color EMPTY_CELL_COLOR = (Color){158, 148, 138, 255};
+const Color TITLE_COLOR = (Color){119, 110, 101, 255};
+const Color RECORD_TITLE_COLOR = (Color){194, 181, 169, 255};

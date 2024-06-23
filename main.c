@@ -19,6 +19,13 @@
 #define MIN_H_PADDING 10
 #define MIN_CELLS_PADDING 5
 
+#define SCORE "score"
+#define RECORD "record"
+#define SCORE_TITLE_SIZE_RATIO 0.25
+#define RECORD_TITLE_SIZE_RATIO SCORE_TITLE_SIZE_RATIO
+#define SCORE_PADDING 2
+#define RECORD_PADDING SCORE_PADDING
+
 #define CELLS_COUNT 4
 
 #define TASKS_CAPACITY (CELLS_COUNT - 1) * CELLS_COUNT
@@ -48,12 +55,15 @@ typedef struct {
     int v_padding;
     int h_padding;
 
+    int start_x;
+    int start_y;
+
     int grid_size;
     int grid_x;
     int grid_y;
 
-    int cell_size;
-    int cell_padding;
+    int grid_cell_size;
+    int grid_cell_padding;
     Rectangle cells_bg[CELLS_COUNT][CELLS_COUNT];
 
     int title_height;
@@ -61,18 +71,25 @@ typedef struct {
     int title_x;
     int title_y;
 
-    int start_x;
-    int start_y;
+    int score_cell_x;
+    int score_cell_y;
+    int score_cell_height;
+    int score_cell_width;
 
-    int score_x;
-    int score_y;
-    int score_height;
-    int score_width;
+    int score_title_x;
+    int score_title_y;
+    int score_title_height;
+    int score_title_width;
 
-    int record_x;
-    int record_y;
-    int record_height;
-    int record_width;
+    int record_cell_x;
+    int record_cell_y;
+    int record_cell_height;
+    int record_cell_width;
+
+    int record_title_x;
+    int record_title_y;
+    int record_title_height;
+    int record_title_width;
 } GUI;
 
 typedef struct MoveTask{
@@ -98,8 +115,8 @@ typedef struct MoveTask{
 } MoveTask; // linked list
 
 struct Game {
-    int score;
-    int record;
+    uint16_t score;
+    uint16_t record;
     uint16_t grid[CELLS_COUNT][CELLS_COUNT];
     MoveTask *tasks_head;
     MoveTask *tasks_tail;
@@ -107,8 +124,6 @@ struct Game {
     GUI GUI;
     GameState state;
 };
-
-
 struct Game Game = {0};
 
 
@@ -154,57 +169,89 @@ void SetupGUI(int screen_height, int screen_width){
     Game.GUI.grid_x = Game.GUI.start_x;
     Game.GUI.grid_y = Game.GUI.start_y + Game.GUI.title_height + Game.GUI.v_padding;
 
-    Game.GUI.cell_padding = bottom_limit((int)(Game.GUI.grid_size / PADDING_INCREMENT_RATIO) * MIN_CELLS_PADDING, MIN_CELLS_PADDING);
-    Game.GUI.cell_size = (Game.GUI.grid_size - (Game.GUI.cell_padding * (CELLS_COUNT + 1))) / CELLS_COUNT;
+    Game.GUI.grid_cell_padding = bottom_limit((int)(Game.GUI.grid_size / PADDING_INCREMENT_RATIO) * MIN_CELLS_PADDING, MIN_CELLS_PADDING);
+    Game.GUI.grid_cell_size = (Game.GUI.grid_size - (Game.GUI.grid_cell_padding * (CELLS_COUNT + 1))) / CELLS_COUNT;
 
     Game.GUI.title_x = Game.GUI.start_x;
     Game.GUI.title_y = Game.GUI.start_y;
 
-    Game.GUI.score_x = Game.GUI.start_x + Game.GUI.title_width + Game.GUI.h_padding;
-    Game.GUI.score_y = Game.GUI.start_y;
-    Game.GUI.score_height = Game.GUI.title_height;
-    Game.GUI.score_width = (Game.GUI.title_width / 2) - Game.GUI.h_padding;
+    Game.GUI.score_cell_x = Game.GUI.start_x + Game.GUI.title_width + Game.GUI.h_padding;
+    Game.GUI.score_cell_y = Game.GUI.start_y;
+    Game.GUI.score_cell_height = Game.GUI.title_height;
+    Game.GUI.score_cell_width = (Game.GUI.title_width / 2) - Game.GUI.h_padding;
 
-    Game.GUI.record_x = Game.GUI.score_x + Game.GUI.score_width + Game.GUI.h_padding;
-    Game.GUI.record_y = Game.GUI.start_y;
-    Game.GUI.record_height = Game.GUI.title_height;
-    Game.GUI.record_width = Game.GUI.score_width;
+    Game.GUI.score_title_height = (int)(Game.GUI.score_cell_height * SCORE_TITLE_SIZE_RATIO);
+    Game.GUI.score_title_width = MeasureText(SCORE, Game.GUI.score_title_height);
+    Game.GUI.score_title_x = Game.GUI.score_cell_x + ((Game.GUI.score_cell_width - Game.GUI.score_title_width) / 2);
+    Game.GUI.score_title_y = Game.GUI.score_cell_y + SCORE_PADDING;
+
+    Game.GUI.record_cell_x = Game.GUI.score_cell_x + Game.GUI.score_cell_width + Game.GUI.h_padding;
+    Game.GUI.record_cell_y = Game.GUI.start_y;
+    Game.GUI.record_cell_height = Game.GUI.title_height;
+    Game.GUI.record_cell_width = Game.GUI.score_cell_width;
+
+    Game.GUI.record_title_height = (int)(Game.GUI.record_cell_height * RECORD_TITLE_SIZE_RATIO);
+    Game.GUI.record_title_width = MeasureText(RECORD, Game.GUI.record_title_height);
+    Game.GUI.record_title_x = Game.GUI.record_cell_x + ((Game.GUI.record_cell_width - Game.GUI.record_title_width) / 2);
+    Game.GUI.record_title_y = Game.GUI.record_cell_y + RECORD_PADDING;
 
     for (int y = 0; y < CELLS_COUNT; y++) {
         for (int x = 0; x < CELLS_COUNT; x++) {
             Game.GUI.cells_bg[y][x] = (Rectangle){
-                .x = Game.GUI.grid_x + Game.GUI.cell_padding*(x+1) + Game.GUI.cell_size*x,
-                .y = Game.GUI.grid_y + Game.GUI.cell_padding*(y+1) + Game.GUI.cell_size*y,
-                .height = Game.GUI.cell_size,
-                .width = Game.GUI.cell_size
+                .x = Game.GUI.grid_x + Game.GUI.grid_cell_padding*(x+1) + Game.GUI.grid_cell_size*x,
+                .y = Game.GUI.grid_y + Game.GUI.grid_cell_padding*(y+1) + Game.GUI.grid_cell_size*y,
+                .height = Game.GUI.grid_cell_size,
+                .width = Game.GUI.grid_cell_size
             };
         }
     }
 }
 
+void UpdateScore(uint16_t val){
+    Game.score += val;
+    Game.record = Game.score > Game.record ? Game.score : Game.record;
+}
+
 void SpawnNewCell(){
     bool spawned = false;
-    int x,y;
+    int x,y, new_val;
     while (!spawned) {
         x = rand() % 4;
         y = rand() % 4;
         uint16_t cell_val = Game.grid[y][x];
         if (cell_val) continue;
-        Game.grid[y][x] = (rand() % 10) + 1 > 8 ? 4 : 2;
+        new_val = (rand() % 10) + 1 > 8 ? 4 : 2;
+        Game.grid[y][x] = new_val;
+        UpdateScore(new_val);
         spawned = true;
     }
+}
+
+uint16_t LoadGameRecord(){
+    FILE *record_file = fopen("game_record", "a+");
+    int max_string_size = 6; // 2^16 + \0
+    char record_as_string[max_string_size];
+    fgets(record_as_string, max_string_size, record_file);
+    fclose(record_file);
+    return (uint16_t)(atoi(record_as_string));
+}
+
+void SaveGameRecord(){
+    FILE *record_file = fopen("game_record", "w");
+    char buf[6];
+    fputs(itoa(Game.record, buf, 10), record_file);
+    fclose(record_file);
 }
 
 void InitGame(bool restart){
     srand(time(NULL));
     Game.score = 0;
-    Game.record = 0; // todo
+    Game.record = LoadGameRecord();
     memset(Game.grid, 0, sizeof(uint16_t) * CELLS_COUNT * CELLS_COUNT);
     Game.tasks_head = (MoveTask *)malloc(sizeof(MoveTask));
     Game.tasks_head->prev = NULL;
     Game.tasks_head->next = NULL;
     Game.tasks_tail = Game.tasks_head;
-    SetupGUI(DEFAULT_SCREEN_HEIGHT, DEFAULT_SCREEN_WIDTH);
     SpawnNewCell();
 }
 
@@ -255,6 +302,7 @@ void DoneMoveTask(MoveTask *task){
         next->prev = task->prev;
     }
     Game.grid[task->new_y][task->new_x] = task->deferred_val;
+    UpdateScore(task->deferred_val - task->old_val);
     free(task);
     Game.tasks_in_process--;
 }
@@ -365,29 +413,20 @@ void HandleTasks(){
 
 void DrawCellValueText(Rectangle cell_to_draw, uint16_t cell_value){
     if (!cell_value) return;
-    const char *cell_value_text;
-    int cell_value_text_height;
-    int cell_value_text_width;
-    int cell_value_text_x;
-    int cell_value_text_y;
 
-    int text_width_threshold;
+    const char *cell_value_text = TextFormat("%d", cell_value);
 
-    float initial_text_padding;
-
-    cell_value_text = TextFormat("%d", cell_value);
-
-    initial_text_padding = cell_to_draw.height * 0.15;
-    cell_value_text_height = cell_to_draw.height * 0.70;
-    cell_value_text_width = MeasureText(cell_value_text, cell_value_text_height);
-    text_width_threshold = cell_to_draw.width - initial_text_padding;
+    float initial_text_padding = cell_to_draw.height * 0.15;
+    int cell_value_text_height = cell_to_draw.height * 0.70;
+    int cell_value_text_width = MeasureText(cell_value_text, cell_value_text_height);
+    int text_width_threshold = cell_to_draw.width - initial_text_padding;
     if (cell_value_text_width > text_width_threshold){
         cell_value_text_height = (cell_value_text_height * text_width_threshold) / cell_value_text_width;
         cell_value_text_width = text_width_threshold; 
     }
 
-    cell_value_text_x = cell_to_draw.x + ((cell_to_draw.width - cell_value_text_width) / 2);
-    cell_value_text_y = cell_to_draw.y + ((cell_to_draw.height - cell_value_text_height) / 2);
+    int cell_value_text_x = cell_to_draw.x + ((cell_to_draw.width - cell_value_text_width) / 2);
+    int cell_value_text_y = cell_to_draw.y + ((cell_to_draw.height - cell_value_text_height) / 2);
 
     DrawText(
         cell_value_text,
@@ -395,6 +434,56 @@ void DrawCellValueText(Rectangle cell_to_draw, uint16_t cell_value){
         cell_value_text_y,
         cell_value_text_height,
         GetCellTextColor(cell_value)
+    );
+}
+
+void DrawScoreValueText(){
+    const char *score_value_text = TextFormat("%d", Game.score);
+
+    int score_value_text_height = Game.GUI.score_cell_height - Game.GUI.score_title_height - SCORE_PADDING*3;
+    int score_value_text_width = MeasureText(score_value_text, score_value_text_height);
+    int text_width_threshold = Game.GUI.score_cell_width - SCORE_PADDING*2;
+    if (score_value_text_width > text_width_threshold){
+        score_value_text_height = (score_value_text_height * text_width_threshold) / score_value_text_width;
+        score_value_text_width = text_width_threshold; 
+    }
+
+    int score_value_text_x = Game.GUI.score_cell_x + ((Game.GUI.score_cell_width - score_value_text_width) / 2);
+    int free_v_space = Game.GUI.score_cell_height - Game.GUI.score_title_height - SCORE_PADDING;
+    int start_y = Game.GUI.score_title_y + Game.GUI.score_title_height + SCORE_PADDING;
+    int score_value_text_y = start_y + ((free_v_space - score_value_text_height) / 2);
+
+    DrawText(
+        score_value_text,
+        score_value_text_x,
+        score_value_text_y,
+        score_value_text_height,
+        GAME_BACKGROUND_COLOR
+    );
+}
+
+void DrawRecordValueText(){
+    const char *record_value_text = TextFormat("%d", Game.record);
+
+    int record_value_text_height = Game.GUI.record_cell_height - Game.GUI.record_title_height - RECORD_PADDING*3;
+    int record_value_text_width = MeasureText(record_value_text, record_value_text_height);
+    int text_width_threshold = Game.GUI.record_cell_width - RECORD_PADDING*2;
+    if (record_value_text_width > text_width_threshold){
+        record_value_text_height = (record_value_text_height * text_width_threshold) / record_value_text_width;
+        record_value_text_width = text_width_threshold; 
+    }
+
+    int record_value_text_x = Game.GUI.record_cell_x + ((Game.GUI.record_cell_width - record_value_text_width) / 2);
+    int free_v_space = Game.GUI.record_cell_height - Game.GUI.record_title_height - RECORD_PADDING;
+    int start_y = Game.GUI.record_title_y + Game.GUI.record_title_height + RECORD_PADDING;
+    int record_value_text_y = start_y + ((free_v_space - record_value_text_height) / 2);
+
+    DrawText(
+        record_value_text,
+        record_value_text_x,
+        record_value_text_y,
+        record_value_text_height,
+        GAME_BACKGROUND_COLOR
     );
 }
 
@@ -421,7 +510,7 @@ void DrawGUI(){
     /*
     Title
     */
-    DrawText(TITLE, Game.GUI.title_x, Game.GUI.title_y, Game.GUI.title_height, (Color){119, 110, 101, 255});
+    DrawText(TITLE, Game.GUI.title_x, Game.GUI.title_y, Game.GUI.title_height, TITLE_COLOR);
     /*
     Grid
     */
@@ -436,28 +525,43 @@ void DrawGUI(){
     Current score
     */
     DrawRectangle(
-        Game.GUI.score_x,
-        Game.GUI.score_y,
-        Game.GUI.score_width,
-        Game.GUI.score_height,
+        Game.GUI.score_cell_x,
+        Game.GUI.score_cell_y,
+        Game.GUI.score_cell_width,
+        Game.GUI.score_cell_height,
         GRID_BACKGROUND_COLOR
     );
+    DrawText(
+        SCORE,
+        Game.GUI.score_title_x,
+        Game.GUI.score_title_y,
+        Game.GUI.score_title_height,
+        GAME_BACKGROUND_COLOR
+    );
+    DrawScoreValueText();
     /*
     Score record
     */
     DrawRectangle(
-        Game.GUI.record_x,
-        Game.GUI.record_y,
-        Game.GUI.record_width,
-        Game.GUI.record_height,
+        Game.GUI.record_cell_x,
+        Game.GUI.record_cell_y,
+        Game.GUI.record_cell_width,
+        Game.GUI.record_cell_height,
         GRID_BACKGROUND_COLOR
     );
+    DrawText(
+        RECORD,
+        Game.GUI.record_title_x,
+        Game.GUI.record_title_y,
+        Game.GUI.record_title_height,
+        GAME_BACKGROUND_COLOR
+    );
+    DrawRecordValueText();
     /*
     Cells
     */
    Rectangle cell_to_draw;
    uint16_t cell_value;
-
     for (int y = 0; y < CELLS_COUNT; y++) {
         for (int x = 0; x < CELLS_COUNT; x++) {
             cell_to_draw = Game.GUI.cells_bg[y][x];
@@ -492,10 +596,22 @@ void HandleUserInput(){
     }
 }
 
+void TearDown(){
+    SaveGameRecord();
+    MoveTask *cur = Game.tasks_head;
+    MoveTask *prev;
+    while (cur != NULL){
+        prev = cur;
+        cur = cur->next;
+        free(prev);
+    }
+}
+
 int main(void){
     SetConfigFlags(FLAG_WINDOW_RESIZABLE);
     InitGame(0);
-    InitWindow(Game.GUI.screen_width, Game.GUI.screen_height, TITLE);
+    InitWindow(DEFAULT_SCREEN_WIDTH, DEFAULT_SCREEN_HEIGHT, TITLE);
+    SetupGUI(DEFAULT_SCREEN_HEIGHT, DEFAULT_SCREEN_WIDTH);
     SetTargetFPS(120);
 
     while (!WindowShouldClose())
@@ -526,5 +642,6 @@ int main(void){
     }
 
     CloseWindow();
+    TearDown();
     return 0;
 }
