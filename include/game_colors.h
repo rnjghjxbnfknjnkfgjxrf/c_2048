@@ -43,3 +43,4 @@ const Color GRID_BACKGROUND_COLOR = (Color){146, 135, 125, 255};
 const Color EMPTY_CELL_COLOR = (Color){158, 148, 138, 255};
 const Color TITLE_COLOR = (Color){119, 110, 101, 255};
 const Color RECORD_TITLE_COLOR = (Color){194, 181, 169, 255};
+const Color TRANSPARENT_WHITE = (Color){255, 255, 255, 127};
