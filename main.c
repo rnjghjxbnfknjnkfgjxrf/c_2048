@@ -400,7 +400,7 @@ void CreateMoveTask(int start_x, int start_y, int end_x, int end_y, uint16_t def
     Game.tasks_tail = new_task;
 
     Game.tasks_in_process++;
-    DeferGameStateUpdate(ANIMATING);
+    Game.deferred_state = ANIMATING;
 }
 
 void DoneMoveTask(MoveTask *task){
@@ -529,7 +529,7 @@ void HandleTasks(){
     all_tasks_done = !Game.tasks_in_process;
     if (all_tasks_done) {
         SpawnNewCell();
-        DeferGameStateUpdate(!Game.free_cells && !IsAnyMoveLeft() ? OVER : RUNNING);
+        Game.deferred_state = !Game.free_cells && !IsAnyMoveLeft() ? OVER : RUNNING;
     }
 }
 
@@ -803,24 +803,14 @@ void UnloadGameOverGUI(){
     }
 }
 
-void DeferGameStateUpdate(GameState new_state){
-    switch (new_state){
-        case OVER:
-            SetupGameOverGUI();
-            break;
-        case RUNNING:
-            break;
-        case ANIMATING:
-            break;
-    }
-    Game.deferred_state = new_state;
-}
-
 void UpdateGameState(){
     if (Game.deferred_state == NULL_STATE) return;
     switch (Game.deferred_state){
         case OVER:
+            SetupGameOverGUI();
             WaitTime(0.35);
+            break;
+        default:
             break;
     }
     Game.state = Game.deferred_state;
@@ -865,6 +855,8 @@ int main(void){
             case OVER:
                 HandleMouseInput();
                 break;
+            default:
+                break;
         }
 
         BeginDrawing();
@@ -877,6 +869,8 @@ int main(void){
                 break;
             case OVER:
                 DrawGameOver();
+                break;
+            default:
                 break;
         }
         EndDrawing();
