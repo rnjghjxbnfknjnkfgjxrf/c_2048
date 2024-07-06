@@ -63,67 +63,32 @@ typedef struct {
     int start_x;
     int start_y;
 
-    int grid_size;
-    int grid_x;
-    int grid_y;
+    Rectangle grid;
 
     int grid_cell_size;
     int grid_cell_padding;
     Rectangle cells_bg[CELLS_COUNT][CELLS_COUNT];
 
-    int title_height;
-    int title_width;
-    int title_x;
-    int title_y;
+    Rectangle title;
 
-    int score_cell_x;
-    int score_cell_y;
-    int score_cell_height;
-    int score_cell_width;
+    Rectangle score_cell;
+    Rectangle score_title;
 
-    int score_title_x;
-    int score_title_y;
-    int score_title_height;
-    int score_title_width;
-
-    int record_cell_x;
-    int record_cell_y;
-    int record_cell_height;
-    int record_cell_width;
-
-    int record_title_x;
-    int record_title_y;
-    int record_title_height;
-    int record_title_width;
+    Rectangle record_cell;
+    Rectangle record_title;
 } MainGUI;
 
 typedef struct {
-    int game_over_title_width;
-    int game_over_title_height;
-    int game_over_title_x;
-    int game_over_title_y;
+    Rectangle game_over_title;
 
-    int restart_button_width;
-    int restart_button_height;
-    int restart_button_x;
-    int restart_button_y;
+    Rectangle restart_button;
+    Rectangle restart_button_title;
     bool restart_button_hovered;
 
-    int restart_button_text_height;
-    int restart_button_text_width;
-    int restart_button_text_x;
-    int restart_button_text_y;
 
-    int quit_button_width;
-    int quit_button_height;
-    int quit_button_x;
-    int quit_button_y;
+    Rectangle quit_button;
+    Rectangle quit_button_title;
     bool quit_button_hovered;
-
-    int quit_button_text_height;
-    int quit_button_text_width;
-    int quit_button_text_x;
-    int quit_button_text_y;
 } GameOverGUI; // todo: split into different modules
 
 typedef struct MoveTask{
@@ -209,87 +174,121 @@ void SetupGameOverGUI(){
     if (Game.GameOverGUI != NULL) free(Game.GameOverGUI);
     Game.GameOverGUI = (GameOverGUI *)malloc(sizeof(GameOverGUI));
 
-    Game.GameOverGUI->game_over_title_width = Game.MainGUI.grid_size - Game.MainGUI.grid_cell_padding*2;
-    Game.GameOverGUI->game_over_title_height = (ANCHOR_TEXT_FONT_SIZE * Game.GameOverGUI->game_over_title_width) / MeasureText(GAME_OVER_TITLE, ANCHOR_TEXT_FONT_SIZE);
-    Game.GameOverGUI->game_over_title_x = Game.MainGUI.grid_x + (Game.MainGUI.grid_size - Game.GameOverGUI->game_over_title_width) / 2;
-    Game.GameOverGUI->game_over_title_y = Game.MainGUI.grid_y + (Game.MainGUI.grid_size - Game.GameOverGUI->game_over_title_height) / 2;
+    int game_over_title_width = Game.MainGUI.grid.width - Game.MainGUI.grid_cell_padding*2;
+    int game_over_title_height = (ANCHOR_TEXT_FONT_SIZE * game_over_title_width) / MeasureText(GAME_OVER_TITLE, ANCHOR_TEXT_FONT_SIZE);
+    Game.GameOverGUI->game_over_title = (Rectangle){
+        .width = game_over_title_width,
+        .height = game_over_title_height,
+        .x = Game.MainGUI.grid.x + (Game.MainGUI.grid.width - game_over_title_width) / 2,
+        .y = Game.MainGUI.grid.y + (Game.MainGUI.grid.width - game_over_title_height) / 2
+    };
 
-    int free_space = Game.MainGUI.screen_height - Game.GameOverGUI->game_over_title_height - Game.MainGUI.v_padding*3;
+    Game.GameOverGUI->restart_button = (Rectangle){
+        .width = Game.MainGUI.grid_cell_size,
+        .height = Game.MainGUI.grid_cell_size / 2,
+        .x = Game.MainGUI.grid.x + Game.MainGUI.grid_cell_size / 2,
+        .y = Game.GameOverGUI->game_over_title.y + Game.GameOverGUI->game_over_title.height + Game.MainGUI.v_padding
+    };
 
-    Game.GameOverGUI->restart_button_width = Game.MainGUI.grid_cell_size;
-    Game.GameOverGUI->restart_button_height = Game.MainGUI.grid_cell_size / 2;
-    Game.GameOverGUI->restart_button_x = Game.MainGUI.grid_x + Game.MainGUI.grid_cell_size / 2;
-    Game.GameOverGUI->restart_button_y = Game.GameOverGUI->game_over_title_y + Game.GameOverGUI->game_over_title_height + Game.MainGUI.v_padding;
+    int restart_button_title_anchor_width = Game.GameOverGUI->restart_button.width;
+    int restart_button_title_height = (ANCHOR_TEXT_FONT_SIZE * restart_button_title_anchor_width) / MeasureText(RESTART, ANCHOR_TEXT_FONT_SIZE);
+    int restart_button_title_width = MeasureText(RESTART, restart_button_title_height);
+    Game.GameOverGUI->restart_button_title = (Rectangle){
+        .width = restart_button_title_width,
+        .height = restart_button_title_height,
+        .x = Game.GameOverGUI->restart_button.x + ((Game.GameOverGUI->restart_button.width - restart_button_title_width) / 2),
+        .y = Game.GameOverGUI->restart_button.y + ((Game.GameOverGUI->restart_button.height - restart_button_title_height) / 2)
+    };
 
-    int restart_button_text_anchor_width = Game.GameOverGUI->restart_button_width;
-    Game.GameOverGUI->restart_button_text_height = (ANCHOR_TEXT_FONT_SIZE * restart_button_text_anchor_width) / MeasureText(RESTART, ANCHOR_TEXT_FONT_SIZE);
-    Game.GameOverGUI->restart_button_text_width = MeasureText(RESTART, Game.GameOverGUI->restart_button_text_height);
-    Game.GameOverGUI->restart_button_text_x = Game.GameOverGUI->restart_button_x + ((Game.GameOverGUI->restart_button_width - Game.GameOverGUI->restart_button_text_width) / 2);
-    Game.GameOverGUI->restart_button_text_y = Game.GameOverGUI->restart_button_y + ((Game.GameOverGUI->restart_button_height - Game.GameOverGUI->restart_button_text_height) / 2);
+    Game.GameOverGUI->quit_button = (Rectangle){
+        .width = Game.MainGUI.grid_cell_size,
+        .height = Game.MainGUI.grid_cell_size / 2,
+        .x = Game.MainGUI.grid.x + Game.MainGUI.grid_cell_size*2.5,
+        .y = Game.GameOverGUI->game_over_title.y + Game.GameOverGUI->game_over_title.height + Game.MainGUI.v_padding
+    };
 
-    Game.GameOverGUI->quit_button_width = Game.MainGUI.grid_cell_size;
-    Game.GameOverGUI->quit_button_height = Game.MainGUI.grid_cell_size / 2;
-    Game.GameOverGUI->quit_button_x = Game.MainGUI.grid_x + Game.MainGUI.grid_cell_size*2.5;
-    Game.GameOverGUI->quit_button_y = Game.GameOverGUI->game_over_title_y + Game.GameOverGUI->game_over_title_height + Game.MainGUI.v_padding;
-
-    int quit_button_text_anchor_width = Game.GameOverGUI->restart_button_width;
-    Game.GameOverGUI->quit_button_text_height = (ANCHOR_TEXT_FONT_SIZE * quit_button_text_anchor_width) / MeasureText(RESTART, ANCHOR_TEXT_FONT_SIZE);
-    Game.GameOverGUI->quit_button_text_width = MeasureText(QUIT, Game.GameOverGUI->quit_button_text_height);
-    Game.GameOverGUI->quit_button_text_x = Game.GameOverGUI->quit_button_x + ((Game.GameOverGUI->quit_button_width - Game.GameOverGUI->quit_button_text_width) / 2);
-    Game.GameOverGUI->quit_button_text_y = Game.GameOverGUI->quit_button_y + ((Game.GameOverGUI->quit_button_height - Game.GameOverGUI->quit_button_text_height) / 2);
-
+    int quit_button_title_anchor_width = Game.GameOverGUI->restart_button.width;
+    int quit_button_title_height = (ANCHOR_TEXT_FONT_SIZE * quit_button_title_anchor_width) / MeasureText(RESTART, ANCHOR_TEXT_FONT_SIZE);
+    int quit_button_title_width = MeasureText(QUIT, quit_button_title_height);
+    Game.GameOverGUI->quit_button_title = (Rectangle){
+        .width = quit_button_title_width,
+        .height = quit_button_title_height,
+        .x = Game.GameOverGUI->quit_button.x + ((Game.GameOverGUI->quit_button.width - quit_button_title_width) / 2),
+        .y = Game.GameOverGUI->quit_button.y + ((Game.GameOverGUI->quit_button.height - quit_button_title_height) / 2)
+    };
+    
 }
 
 void SetupGUI(int screen_height, int screen_width){
     Game.MainGUI.screen_height = screen_height;
     Game.MainGUI.screen_width = screen_width;
+
     Game.MainGUI.v_padding = bottom_limit((int)(screen_height / PADDING_INCREMENT_RATIO) * MIN_V_PADDING, MIN_V_PADDING);
     Game.MainGUI.h_padding = bottom_limit((int)(screen_height / PADDING_INCREMENT_RATIO) * MIN_H_PADDING, MIN_H_PADDING);
 
     int free_space = screen_height - Game.MainGUI.v_padding*3;
+    int grid_size = upper_limit((int)((free_space)*0.8), Game.MainGUI.screen_width);
 
-    Game.MainGUI.grid_size = upper_limit((int)(free_space*0.8), Game.MainGUI.screen_width);
+    int title_width = (grid_size-Game.MainGUI.h_padding) / 2;
+    int title_height = (ANCHOR_TEXT_FONT_SIZE * title_width) / ANCHOR_TEXT_WIDTH;
 
-    Game.MainGUI.title_width = (Game.MainGUI.grid_size-Game.MainGUI.h_padding) / 2;
-    Game.MainGUI.title_height = (ANCHOR_TEXT_FONT_SIZE * Game.MainGUI.title_width) / ANCHOR_TEXT_WIDTH;
+    Game.MainGUI.start_x = (Game.MainGUI.screen_width - grid_size) / 2;
+    Game.MainGUI.start_y = (Game.MainGUI.screen_height - (grid_size + title_height + Game.MainGUI.v_padding)) / 2;
 
-    Game.MainGUI.start_x = (Game.MainGUI.screen_width - Game.MainGUI.grid_size) / 2;
-    Game.MainGUI.start_y = (Game.MainGUI.screen_height - (Game.MainGUI.grid_size + Game.MainGUI.title_height + Game.MainGUI.v_padding)) / 2;
+    Game.MainGUI.title = (Rectangle){
+        .width = title_width,
+        .height = title_height,
+        .x = Game.MainGUI.start_x,
+        .y = Game.MainGUI.start_y
+    };
 
-    Game.MainGUI.grid_x = Game.MainGUI.start_x;
-    Game.MainGUI.grid_y = Game.MainGUI.start_y + Game.MainGUI.title_height + Game.MainGUI.v_padding;
+    Game.MainGUI.grid = (Rectangle){
+        .width = grid_size,
+        .height = grid_size,
+        .x = Game.MainGUI.start_x,
+        .y = Game.MainGUI.start_y + Game.MainGUI.title.height + Game.MainGUI.v_padding
+    };
 
-    Game.MainGUI.grid_cell_padding = bottom_limit((int)(Game.MainGUI.grid_size / PADDING_INCREMENT_RATIO) * MIN_CELLS_PADDING, MIN_CELLS_PADDING);
-    Game.MainGUI.grid_cell_size = (Game.MainGUI.grid_size - (Game.MainGUI.grid_cell_padding * (CELLS_COUNT + 1))) / CELLS_COUNT;
+    Game.MainGUI.grid_cell_padding = bottom_limit((int)(Game.MainGUI.grid.width / PADDING_INCREMENT_RATIO) * MIN_CELLS_PADDING, MIN_CELLS_PADDING);
+    Game.MainGUI.grid_cell_size = (Game.MainGUI.grid.width - (Game.MainGUI.grid_cell_padding * (CELLS_COUNT + 1))) / CELLS_COUNT;
 
-    Game.MainGUI.title_x = Game.MainGUI.start_x;
-    Game.MainGUI.title_y = Game.MainGUI.start_y;
+    Game.MainGUI.score_cell = (Rectangle){
+        .x = Game.MainGUI.start_x + Game.MainGUI.title.width + Game.MainGUI.h_padding,
+        .y = Game.MainGUI.start_y,
+        .height = Game.MainGUI.title.height,
+        .width = (Game.MainGUI.title.width / 2) - Game.MainGUI.h_padding
+    };
 
-    Game.MainGUI.score_cell_x = Game.MainGUI.start_x + Game.MainGUI.title_width + Game.MainGUI.h_padding;
-    Game.MainGUI.score_cell_y = Game.MainGUI.start_y;
-    Game.MainGUI.score_cell_height = Game.MainGUI.title_height;
-    Game.MainGUI.score_cell_width = (Game.MainGUI.title_width / 2) - Game.MainGUI.h_padding;
+    int score_title_height = (int)(Game.MainGUI.score_cell.height * SCORE_TITLE_SIZE_RATIO);
+    int score_title_width = MeasureText(SCORE, score_title_height);
+    Game.MainGUI.score_title = (Rectangle){
+        .height = score_title_height,
+        .width = score_title_width,
+        .x = Game.MainGUI.score_cell.x + ((Game.MainGUI.score_cell.width - score_title_width) / 2),
+        .y = Game.MainGUI.score_cell.y + SCORE_PADDING
+    };
 
-    Game.MainGUI.score_title_height = (int)(Game.MainGUI.score_cell_height * SCORE_TITLE_SIZE_RATIO);
-    Game.MainGUI.score_title_width = MeasureText(SCORE, Game.MainGUI.score_title_height);
-    Game.MainGUI.score_title_x = Game.MainGUI.score_cell_x + ((Game.MainGUI.score_cell_width - Game.MainGUI.score_title_width) / 2);
-    Game.MainGUI.score_title_y = Game.MainGUI.score_cell_y + SCORE_PADDING;
+    Game.MainGUI.record_cell = (Rectangle){
+        .x = Game.MainGUI.score_cell.x + Game.MainGUI.score_cell.width + Game.MainGUI.h_padding,
+        .y = Game.MainGUI.start_y,
+        .height = Game.MainGUI.title.height,
+        .width = Game.MainGUI.score_cell.width
+    };
 
-    Game.MainGUI.record_cell_x = Game.MainGUI.score_cell_x + Game.MainGUI.score_cell_width + Game.MainGUI.h_padding;
-    Game.MainGUI.record_cell_y = Game.MainGUI.start_y;
-    Game.MainGUI.record_cell_height = Game.MainGUI.title_height;
-    Game.MainGUI.record_cell_width = Game.MainGUI.score_cell_width;
-
-    Game.MainGUI.record_title_height = (int)(Game.MainGUI.record_cell_height * RECORD_TITLE_SIZE_RATIO);
-    Game.MainGUI.record_title_width = MeasureText(RECORD, Game.MainGUI.record_title_height);
-    Game.MainGUI.record_title_x = Game.MainGUI.record_cell_x + ((Game.MainGUI.record_cell_width - Game.MainGUI.record_title_width) / 2);
-    Game.MainGUI.record_title_y = Game.MainGUI.record_cell_y + RECORD_PADDING;
+    int record_title_height = (int)(Game.MainGUI.record_cell.height * RECORD_TITLE_SIZE_RATIO);
+    int record_title_width = MeasureText(RECORD, record_title_height);
+    Game.MainGUI.record_title = (Rectangle){
+        .height = (int)(Game.MainGUI.record_cell.height * RECORD_TITLE_SIZE_RATIO),
+        .width = record_title_width,
+        .x = Game.MainGUI.record_cell.x + ((Game.MainGUI.record_cell.width - record_title_width) / 2),
+        .y = Game.MainGUI.record_cell.y + RECORD_PADDING
+    };
 
     for (int y = 0; y < CELLS_COUNT; y++) {
         for (int x = 0; x < CELLS_COUNT; x++) {
             Game.MainGUI.cells_bg[y][x] = (Rectangle){
-                .x = Game.MainGUI.grid_x + Game.MainGUI.grid_cell_padding*(x+1) + Game.MainGUI.grid_cell_size*x,
-                .y = Game.MainGUI.grid_y + Game.MainGUI.grid_cell_padding*(y+1) + Game.MainGUI.grid_cell_size*y,
+                .x = Game.MainGUI.grid.x + Game.MainGUI.grid_cell_padding*(x+1) + Game.MainGUI.grid_cell_size*x,
+                .y = Game.MainGUI.grid.y + Game.MainGUI.grid_cell_padding*(y+1) + Game.MainGUI.grid_cell_size*y,
                 .height = Game.MainGUI.grid_cell_size,
                 .width = Game.MainGUI.grid_cell_size
             };
@@ -563,17 +562,17 @@ void DrawCellValueText(Rectangle cell_to_draw, uint16_t cell_value){
 void DrawScoreValueText(){
     const char *score_value_text = TextFormat("%d", Game.score);
 
-    int score_value_text_height = Game.MainGUI.score_cell_height - Game.MainGUI.score_title_height - SCORE_PADDING*3;
+    int score_value_text_height = Game.MainGUI.score_cell.height - Game.MainGUI.score_title.height - SCORE_PADDING*3;
     int score_value_text_width = MeasureText(score_value_text, score_value_text_height);
-    int text_width_threshold = Game.MainGUI.score_cell_width - SCORE_PADDING*2;
+    int text_width_threshold = Game.MainGUI.score_cell.width - SCORE_PADDING*2;
     if (score_value_text_width > text_width_threshold){
         score_value_text_height = (score_value_text_height * text_width_threshold) / score_value_text_width;
         score_value_text_width = text_width_threshold; 
     }
 
-    int score_value_text_x = Game.MainGUI.score_cell_x + ((Game.MainGUI.score_cell_width - score_value_text_width) / 2);
-    int free_v_space = Game.MainGUI.score_cell_height - Game.MainGUI.score_title_height - SCORE_PADDING;
-    int start_y = Game.MainGUI.score_title_y + Game.MainGUI.score_title_height + SCORE_PADDING;
+    int score_value_text_x = Game.MainGUI.score_cell.x + ((Game.MainGUI.score_cell.width - score_value_text_width) / 2);
+    int free_v_space = Game.MainGUI.score_cell.height - Game.MainGUI.score_title.height - SCORE_PADDING;
+    int start_y = Game.MainGUI.score_title.y + Game.MainGUI.score_title.height + SCORE_PADDING;
     int score_value_text_y = start_y + ((free_v_space - score_value_text_height) / 2);
 
     DrawText(
@@ -588,17 +587,17 @@ void DrawScoreValueText(){
 void DrawRecordValueText(){
     const char *record_value_text = TextFormat("%d", Game.record);
 
-    int record_value_text_height = Game.MainGUI.record_cell_height - Game.MainGUI.record_title_height - RECORD_PADDING*3;
+    int record_value_text_height = Game.MainGUI.record_cell.height - Game.MainGUI.record_title.height - RECORD_PADDING*3;
     int record_value_text_width = MeasureText(record_value_text, record_value_text_height);
-    int text_width_threshold = Game.MainGUI.record_cell_width - RECORD_PADDING*2;
+    int text_width_threshold = Game.MainGUI.record_cell.width - RECORD_PADDING*2;
     if (record_value_text_width > text_width_threshold){
         record_value_text_height = (record_value_text_height * text_width_threshold) / record_value_text_width;
         record_value_text_width = text_width_threshold; 
     }
 
-    int record_value_text_x = Game.MainGUI.record_cell_x + ((Game.MainGUI.record_cell_width - record_value_text_width) / 2);
-    int free_v_space = Game.MainGUI.record_cell_height - Game.MainGUI.record_title_height - RECORD_PADDING;
-    int start_y = Game.MainGUI.record_title_y + Game.MainGUI.record_title_height + RECORD_PADDING;
+    int record_value_text_x = Game.MainGUI.record_cell.x + ((Game.MainGUI.record_cell.width - record_value_text_width) / 2);
+    int free_v_space = Game.MainGUI.record_cell.height - Game.MainGUI.record_title.height - RECORD_PADDING;
+    int start_y = Game.MainGUI.record_title.y + Game.MainGUI.record_title.height + RECORD_PADDING;
     int record_value_text_y = start_y + ((free_v_space - record_value_text_height) / 2);
 
     DrawText(
@@ -634,32 +633,37 @@ void DrawGUI(){
     /*
     Title
     */
-    DrawText(TITLE, Game.MainGUI.title_x, Game.MainGUI.title_y, Game.MainGUI.title_height, TITLE_COLOR);
+    DrawText(
+        TITLE,
+        Game.MainGUI.title.x,
+        Game.MainGUI.title.y,
+        Game.MainGUI.title.height,
+        TITLE_COLOR);
     /*
     Grid
     */
     DrawRectangle(
-        Game.MainGUI.grid_x,
-        Game.MainGUI.grid_y,
-        Game.MainGUI.grid_size,
-        Game.MainGUI.grid_size,
+        Game.MainGUI.grid.x,
+        Game.MainGUI.grid.y,
+        Game.MainGUI.grid.width,
+        Game.MainGUI.grid.width,
         GRID_BACKGROUND_COLOR
     );
     /*
     Current score
     */
     DrawRectangle(
-        Game.MainGUI.score_cell_x,
-        Game.MainGUI.score_cell_y,
-        Game.MainGUI.score_cell_width,
-        Game.MainGUI.score_cell_height,
+        Game.MainGUI.score_cell.x,
+        Game.MainGUI.score_cell.y,
+        Game.MainGUI.score_cell.width,
+        Game.MainGUI.score_cell.height,
         GRID_BACKGROUND_COLOR
     );
     DrawText(
         SCORE,
-        Game.MainGUI.score_title_x,
-        Game.MainGUI.score_title_y,
-        Game.MainGUI.score_title_height,
+        Game.MainGUI.score_title.x,
+        Game.MainGUI.score_title.y,
+        Game.MainGUI.score_title.height,
         GAME_BACKGROUND_COLOR
     );
     DrawScoreValueText();
@@ -667,17 +671,17 @@ void DrawGUI(){
     Score record
     */
     DrawRectangle(
-        Game.MainGUI.record_cell_x,
-        Game.MainGUI.record_cell_y,
-        Game.MainGUI.record_cell_width,
-        Game.MainGUI.record_cell_height,
+        Game.MainGUI.record_cell.x,
+        Game.MainGUI.record_cell.y,
+        Game.MainGUI.record_cell.width,
+        Game.MainGUI.record_cell.height,
         GRID_BACKGROUND_COLOR
     );
     DrawText(
         RECORD,
-        Game.MainGUI.record_title_x,
-        Game.MainGUI.record_title_y,
-        Game.MainGUI.record_title_height,
+        Game.MainGUI.record_title.x,
+        Game.MainGUI.record_title.y,
+        Game.MainGUI.record_title.height,
         GAME_BACKGROUND_COLOR
     );
     DrawRecordValueText();
@@ -702,10 +706,10 @@ void DrawGameOver() {
     Transparent white rectangle
     */
     DrawRectangle(
-        Game.MainGUI.grid_x,
-        Game.MainGUI.grid_y,
-        Game.MainGUI.grid_size,
-        Game.MainGUI.grid_size,
+        Game.MainGUI.grid.x,
+        Game.MainGUI.grid.y,
+        Game.MainGUI.grid.width,
+        Game.MainGUI.grid.width,
         TRANSPARENT_WHITE
     );
     /*
@@ -713,43 +717,43 @@ void DrawGameOver() {
     */
     DrawText(
         GAME_OVER_TITLE,
-        Game.GameOverGUI->game_over_title_x,
-        Game.GameOverGUI->game_over_title_y,
-        Game.GameOverGUI->game_over_title_height,
+        Game.GameOverGUI->game_over_title.x,
+        Game.GameOverGUI->game_over_title.y,
+        Game.GameOverGUI->game_over_title.height,
         TITLE_COLOR
     );
     /*
     Restart button
     */
     DrawRectangle(
-        Game.GameOverGUI->restart_button_x,
-        Game.GameOverGUI->restart_button_y,
-        Game.GameOverGUI->restart_button_width,
-        Game.GameOverGUI->restart_button_height,
+        Game.GameOverGUI->restart_button.x,
+        Game.GameOverGUI->restart_button.y,
+        Game.GameOverGUI->restart_button.width,
+        Game.GameOverGUI->restart_button.height,
         Game.GameOverGUI->restart_button_hovered ? GRID_BACKGROUND_COLOR : EMPTY_CELL_COLOR
     );
     DrawText(
         RESTART,
-        Game.GameOverGUI->restart_button_text_x,
-        Game.GameOverGUI->restart_button_text_y,
-        Game.GameOverGUI->restart_button_text_height,
+        Game.GameOverGUI->restart_button_title.x,
+        Game.GameOverGUI->restart_button_title.y,
+        Game.GameOverGUI->restart_button_title.height,
         GAME_BACKGROUND_COLOR
     );
     /*
     Quit button
     */
     DrawRectangle(
-        Game.GameOverGUI->quit_button_x,
-        Game.GameOverGUI->quit_button_y,
-        Game.GameOverGUI->quit_button_width,
-        Game.GameOverGUI->quit_button_height,
+        Game.GameOverGUI->quit_button.x,
+        Game.GameOverGUI->quit_button.y,
+        Game.GameOverGUI->quit_button.width,
+        Game.GameOverGUI->quit_button.height,
         Game.GameOverGUI->quit_button_hovered ? GRID_BACKGROUND_COLOR : EMPTY_CELL_COLOR
     );
     DrawText(
         QUIT,
-        Game.GameOverGUI->quit_button_text_x,
-        Game.GameOverGUI->quit_button_text_y,
-        Game.GameOverGUI->quit_button_text_height,
+        Game.GameOverGUI->quit_button_title.x,
+        Game.GameOverGUI->quit_button_title.y,
+        Game.GameOverGUI->quit_button_title.height,
         GAME_BACKGROUND_COLOR
     );
 }
@@ -776,26 +780,15 @@ void HandleKeyboardInput(){
 
 void HandleMouseInput(){
     Vector2 mouse_pos = GetMousePosition();
-    Rectangle restart_button = (Rectangle){
-        .x = Game.GameOverGUI->restart_button_x,
-        .y = Game.GameOverGUI->restart_button_y,
-        .width = Game.GameOverGUI->restart_button_width,
-        .height = Game.GameOverGUI->restart_button_height
-    }; // todo: use rectangles bruv
-    Rectangle quit_button = (Rectangle){
-        .x = Game.GameOverGUI->quit_button_x,
-        .y = Game.GameOverGUI->quit_button_y,
-        .width = Game.GameOverGUI->quit_button_width,
-        .height = Game.GameOverGUI->quit_button_height
-    }; // todo: use rectangles bruv
-    if (is_point_inside_rectangle(mouse_pos, restart_button)){
+
+    if (is_point_inside_rectangle(mouse_pos, Game.GameOverGUI->restart_button)){
         Game.GameOverGUI->restart_button_hovered = true;
         if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) InitGame();
     } else {
         Game.GameOverGUI->restart_button_hovered = false;
     }
 
-    if (is_point_inside_rectangle(mouse_pos, quit_button)){
+    if (is_point_inside_rectangle(mouse_pos, Game.GameOverGUI->quit_button)){
         Game.GameOverGUI->quit_button_hovered = true;
         if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) Game.state = EXIT;
     } else {
